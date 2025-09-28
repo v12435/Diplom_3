@@ -5,6 +5,7 @@ import api.models.Credentials;
 import io.qameta.allure.Step;
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
+import util.Config;
 
 import static io.restassured.RestAssured.given;
 
@@ -12,7 +13,7 @@ public class UserClient {
     private static final String BASE_PATH = "/api/auth";
 
     static {
-        RestAssured.baseURI = "https://stellarburgers.nomoreparties.site";
+        RestAssured.baseURI = Config.BASE_URL;
     }
 
     @Step("Регистрируем пользователя {user.email}")

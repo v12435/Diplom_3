@@ -46,7 +46,7 @@ public class LoginTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("1. Вход по кнопке 'Войти в аккаунт' на главной")
+    @DisplayName("1. Вход в ЛК через кнопку 'Войти в аккаунт' на главной")
     @Description("Main -> Войти в аккаунт -> логин")
     @Severity(SeverityLevel.CRITICAL)
     void loginFromMainButton() {
@@ -58,7 +58,7 @@ public class LoginTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("2. Вход через кнопку 'Личный Кабинет'")
+    @DisplayName("2. Вход в ЛК через кнопку 'Личный Кабинет'")
     @Description("Main -> Личный Кабинет -> логин")
     @Severity(SeverityLevel.CRITICAL)
     void loginFromProfileButton() {
@@ -70,7 +70,7 @@ public class LoginTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("3. Вход через кнопку в форме регистрации")
+    @DisplayName("3. Вход в ЛК через кнопку в форме регистрации")
     @Description("Login -> Регистрация -> 'Войти' -> логин")
     @Severity(SeverityLevel.NORMAL)
     void loginFromRegisterFormLink() {
@@ -84,8 +84,8 @@ public class LoginTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("4. Вход через форму восстановления пароля (с email)")
-    @Description("Main -> Личный Кабинет -> 'Восстановить пароль' -> email -> Reset password -> 'Войти' -> логин")
+    @DisplayName("4. Вход в ЛК через форму восстановления пароля (с email)")
+    @Description("Main -> Личный Кабинет -> 'Восстановить пароль' -> email -> 'Восстановить' -> 'Вспомнили пароль? Войти' -> логин")
     @Severity(SeverityLevel.NORMAL)
     void loginFromForgotPasswordWithEmail() {
         new MainPage(driver)

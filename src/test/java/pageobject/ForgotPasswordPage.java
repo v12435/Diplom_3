@@ -3,10 +3,11 @@ package pageobject;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import util.Config;
 
 public class ForgotPasswordPage extends BasePage {
 
-    private static final String URL = "https://stellarburgers.nomoreparties.site/forgot-password";
+    private static final String URL = Config.BASE_URL + "/forgot-password";
 
     private final By emailField = By.xpath("//label[text()='Email']/following-sibling::input");
     private final By resetButton = By.xpath("//button[text()='Восстановить']");

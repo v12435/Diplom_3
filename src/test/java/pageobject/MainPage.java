@@ -4,18 +4,21 @@ import io.qameta.allure.Step;
 import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import util.Config;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class MainPage extends BasePage {
 
-    private static final String BASE_URL = "https://stellarburgers.nomoreparties.site/";
-
+    private static final String BASE_URL = Config.BASE_URL;
     // Хедер
     private final By loginButton = By.xpath("//button[text()='Войти в аккаунт']");
     private final By profileButton = By.xpath("//p[text()='Личный Кабинет']");
     private final By constructorButton = By.xpath("//p[contains(@class,'AppHeader_header__linkText') and text()='Конструктор']");
     private final By logo = By.className("AppHeader_header__logo__2D0X2");
+
+    // Модальный оверлей, который может перекрывать клики
+    private final By modalOverlay = By.cssSelector("div.Modal_modal_overlay__x2ZCr");
 
     // Вкладки конструктора (div с вложенным span)
     private final By bunsTab = By.xpath("//div[span[normalize-space()='Булки']]");
@@ -36,41 +39,84 @@ public class MainPage extends BasePage {
 
     @Step("Переход на страницу логина через 'Войти в аккаунт'")
     public LoginPage clickLoginAccount() {
-        click(loginButton);
+        waitModalOverlayGone();
+        try {
+            click(loginButton);
+        } catch (ElementClickInterceptedException e) {
+            WebElement el = waitVisible(loginButton);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
         return new LoginPage(driver);
     }
 
     @Step("Переход к форме логина через 'Личный Кабинет' (неавторизованный пользователь)")
     public LoginPage clickProfile() {
-        click(profileButton);
+        waitModalOverlayGone();
+        try {
+            click(profileButton);
+        } catch (ElementClickInterceptedException e) {
+            WebElement el = waitVisible(profileButton);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
         return new LoginPage(driver);
     }
 
     @Step("Переход в личный кабинет (авторизованный пользователь)")
     public ProfilePage clickProfileAsLoggedIn() {
-        click(profileButton);
+        waitModalOverlayGone();
+        try {
+            click(profileButton);
+        } catch (ElementClickInterceptedException e) {
+            WebElement el = waitVisible(profileButton);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
         return new ProfilePage(driver);
     }
 
     @Step("Переход в конструктор через меню 'Конструктор'")
     public MainPage clickConstructor() {
-        click(constructorButton);
+        waitModalOverlayGone();
+        try {
+            click(constructorButton);
+        } catch (ElementClickInterceptedException e) {
+            WebElement el = waitVisible(constructorButton);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
         return this;
     }
 
     @Step("Переход в конструктор через логотип")
     public MainPage clickLogo() {
-        click(logo);
+        waitModalOverlayGone();
+        try {
+            click(logo);
+        } catch (ElementClickInterceptedException e) {
+            WebElement el = waitVisible(logo);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
         return this;
     }
 
     // ===== Работа с вкладками =====
 
-    /** Клик по div вкладки и ожидание заголовка секции */
+    /** безопасно ждём, что модальный оверлей отсутствует/скрыт */
+    private void waitModalOverlayGone() {
+        try {
+            wait.until(ExpectedConditions.or(
+                    ExpectedConditions.invisibilityOfElementLocated(modalOverlay),
+                    ExpectedConditions.numberOfElementsToBe(modalOverlay, 0)
+            ));
+        } catch (TimeoutException ignored) {
+            // если оверлей не пропал — не валим тест здесь
+        }
+    }
+
+    /** Клик по div вкладки + ожидание активного класса и заголовка секции */
     private void clickTab(By locator, String sectionName) {
+        waitModalOverlayGone();
+
         WebElement tab = waitVisible(locator);
 
-        // скроллим к div
         ((JavascriptExecutor) driver).executeScript(
                 "arguments[0].scrollIntoView({block:'center'});", tab);
 
@@ -80,20 +126,16 @@ public class MainPage extends BasePage {
             ((JavascriptExecutor) driver).executeScript("arguments[0].click();", tab);
         }
 
-        // ждём, пока вкладка станет активной
         wait.until(ExpectedConditions.attributeContains(tab, "class", "tab_tab_type_current"));
 
-        // ждём появление заголовка секции
         By sectionHeader = By.xpath("//h2[normalize-space()='" + sectionName + "']");
         wait.until(ExpectedConditions.visibilityOfElementLocated(sectionHeader));
 
-        // дополнительная задержка 2 секунды перед скрином
         try {
             Thread.sleep(2000);
         } catch (InterruptedException ignored) {
         }
     }
-
 
     @Step("Открываем вкладку 'Соусы'")
     public MainPage clickSaucesTab() {

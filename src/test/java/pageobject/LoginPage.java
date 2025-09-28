@@ -43,8 +43,4 @@ public class LoginPage extends BasePage {
                 && isElementPresent(loginButton);
     }
 
-    @Step("Дожидаемся, пока форма логина станет видимой")
-    public void checkLoginPageVisible() {
-        waitVisible(emailField);
-    }
 }
