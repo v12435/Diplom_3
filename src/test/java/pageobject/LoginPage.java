@@ -6,12 +6,11 @@ import org.openqa.selenium.WebDriver;
 
 public class LoginPage extends BasePage {
 
-    // локаторы на форме логина
     private final By emailField = By.xpath("//label[text()='Email']/following-sibling::input");
     private final By passwordField = By.xpath("//label[text()='Пароль']/following-sibling::input");
-    private final By loginButton = By.xpath("//button[text()='Войти']");
-    private final By registerLink = By.xpath("//a[text()='Зарегистрироваться']");
-    private final By resetPasswordLink = By.xpath("//a[text()='Восстановить пароль']");
+    private final By loginButton = By.xpath("//button[normalize-space(text())='Войти']");
+    private final By registerLink = By.xpath("//a[@href='/register' or normalize-space(text())='Зарегистрироваться']");
+    private final By forgotPasswordLink = By.xpath("//a[@href='/forgot-password' or normalize-space(text())='Восстановить пароль']");
 
     public LoginPage(WebDriver driver) {
         super(driver);
@@ -21,23 +20,30 @@ public class LoginPage extends BasePage {
     public MainPage login(String email, String password) {
         type(emailField, email);
         type(passwordField, password);
-        click(loginButton);
-        return new MainPage(driver); // после логина попадаем на главную
+        clickHard(loginButton);
+        return new MainPage(driver);
     }
 
-    @Step("Переход на форму регистрации")
+    @Step("Переход на форму регистрации со страницы логина")
     public RegisterPage goToRegisterFromLogin() {
-        click(registerLink);
+        clickHard(registerLink);
         return new RegisterPage(driver);
     }
 
-    @Step("Переход на форму восстановления пароля")
-    public ResetPasswordPage goToResetPassword() {
-        click(resetPasswordLink);
-        return new ResetPasswordPage(driver);
+    @Step("Переход на страницу восстановления пароля со страницы логина")
+    public ForgotPasswordPage goToForgotPassword() {
+        clickHard(forgotPasswordLink);
+        return new ForgotPasswordPage(driver);
     }
 
-    @Step("Проверяем, что форма логина открыта")
+    @Step("Проверяем, что форма логина отображается")
+    public boolean isLoginFormVisible() {
+        return isElementPresent(emailField)
+                && isElementPresent(passwordField)
+                && isElementPresent(loginButton);
+    }
+
+    @Step("Дожидаемся, пока форма логина станет видимой")
     public void checkLoginPageVisible() {
         waitVisible(emailField);
     }

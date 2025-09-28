@@ -8,10 +8,9 @@ public class ForgotPasswordPage extends BasePage {
 
     private static final String URL = "https://stellarburgers.nomoreparties.site/forgot-password";
 
-    // локаторы
     private final By emailField = By.xpath("//label[text()='Email']/following-sibling::input");
-    private final By resetButton = By.xpath("//button[contains(text(),'Восстановить')]");
-    private final By loginLink = By.xpath("//a[@href='/login']"); // "Вспомнили пароль? Войти"
+    private final By resetButton = By.xpath("//button[text()='Восстановить']");
+    private final By loginLink = By.xpath("//a[@href='/login' and text()='Войти']");
 
     public ForgotPasswordPage(WebDriver driver) {
         super(driver);
@@ -35,7 +34,7 @@ public class ForgotPasswordPage extends BasePage {
         return new ResetPasswordPage(driver);
     }
 
-    @Step("Кликаем по ссылке 'Войти' (Вспомнили пароль?) на странице восстановления")
+    @Step("Переходим по ссылке 'Войти' со страницы восстановления пароля")
     public LoginPage goToLoginDirectly() {
         click(loginLink);
         return new LoginPage(driver);

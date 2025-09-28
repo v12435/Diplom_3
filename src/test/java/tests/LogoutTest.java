@@ -3,50 +3,67 @@ package tests;
 import api.clients.UserClient;
 import api.models.Credentials;
 import api.models.User;
-import io.qameta.allure.Description;
+import io.qameta.allure.*;
 import org.junit.jupiter.api.*;
 import pageobject.LoginPage;
 import pageobject.MainPage;
 import pageobject.ProfilePage;
+import utils.TestData;
 
-import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import static org.hamcrest.Matchers.anyOf;
-import static org.hamcrest.Matchers.is;
-
+@Epic("Stellar Burgers")
+@Feature("Выход из аккаунта")
+@TestMethodOrder(MethodOrderer.DisplayName.class)
 public class LogoutTest extends BaseTest {
 
     private final UserClient userClient = new UserClient();
     private String email;
-    private String pass;
-    private String tokenForCleanup;
+    private String password;
+    private String name;
+    private String token;
 
     @BeforeEach
-    void loginUser() {
-        email = "logout+" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
-        pass = "qwerty1";
-        userClient.register(new User(email, pass, "LogoutUser")).then().statusCode(anyOf(is(200), is(409)));
+    void setUpUserAndLogin() {
+        email = TestData.randomEmail();
+        password = TestData.randomPassword();
+        name = TestData.randomName();
 
-        new MainPage(driver).open().clickLoginAccount();
-        new LoginPage(driver).login(email, pass);
-        Assertions.assertTrue(new MainPage(driver).hasText("Личный Кабинет"));
+        // создаём пользователя через API
+        userClient.register(new User(email, password, name));
+
+        // логинимся через UI
+        new MainPage(driver)
+                .open()
+                .clickLoginAccount()
+                .login(email, password);
+
+        // получаем токен для последующего удаления
+        token = userClient.login(new Credentials(email, password))
+                .jsonPath()
+                .getString("accessToken");
+
+        assertTrue(new ProfilePage(driver).isOpened(),
+                "Ожидалось, что личный кабинет откроется после логина");
     }
 
     @AfterEach
-    void cleanup() {
-        tokenForCleanup = userClient.login(new Credentials(email, pass)).path("accessToken");
-        if (tokenForCleanup != null) {
-            userClient.deleteUser(tokenForCleanup).then().statusCode(anyOf(is(200), is(202)));
+    void cleanUp() {
+        if (token != null && !token.isEmpty()) {
+            userClient.deleteUser(token);
         }
     }
 
     @Test
-    @DisplayName("Выход из аккаунта")
-    @Description("Профиль -> Выход -> ожидаем форму входа")
+    @DisplayName("1. Выход из аккаунта через личный кабинет")
+    @Description("Профиль -> Выход -> Форма логина")
+    @Severity(SeverityLevel.CRITICAL)
     void logoutFromProfile() {
-        new MainPage(driver).clickProfile();
-        new ProfilePage(driver).logout();
-        Assertions.assertTrue(new MainPage(driver).hasText("Войти"),
-                "После выхода должна быть форма логина ('Войти')");
+        LoginPage loginPage = new MainPage(driver)
+                .clickProfileAsLoggedIn()
+                .logout();
+
+        assertTrue(loginPage.isLoginFormVisible(),
+                "После выхода должна быть показана форма логина");
     }
 }

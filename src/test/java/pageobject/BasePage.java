@@ -1,9 +1,6 @@
 package pageobject;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.StaleElementReferenceException;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -11,20 +8,16 @@ import java.time.Duration;
 
 public abstract class BasePage {
     protected WebDriver driver;
-    private final WebDriverWait wait;
+    protected final WebDriverWait wait;
 
     public BasePage(WebDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
+    // Оставляем старые хелперы как есть
     protected void click(By locator) {
-        try {
-            wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
-        } catch (StaleElementReferenceException e) {
-            // повторяем клик, если элемент пересоздан в DOM
-            wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
-        }
+        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
     }
 
     protected void type(By locator, String text) {
@@ -41,11 +34,21 @@ public abstract class BasePage {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
-    protected WebElement waitClickable(By locator) {
-        return wait.until(ExpectedConditions.elementToBeClickable(locator));
-    }
-
     protected boolean isElementPresent(By locator) {
         return !driver.findElements(locator).isEmpty();
+    }
+
+    /** Клик, устойчивый к единожды «протухшему» элементу + JS-fallback */
+    protected void clickHard(By locator) {
+        // гарантируем, что элемент появился и «свежий»
+        wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+        wait.until(ExpectedConditions.refreshed(ExpectedConditions.elementToBeClickable(locator)));
+        try {
+            driver.findElement(locator).click();
+        } catch (StaleElementReferenceException | ElementClickInterceptedException e) {
+            // берём элемент заново и кликаем через JS
+            WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
     }
 }

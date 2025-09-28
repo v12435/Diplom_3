@@ -19,8 +19,9 @@ public class ProfilePage extends BasePage {
     }
 
     @Step("Выход из аккаунта")
-    public void logout() {
+    public LoginPage logout() {
         click(logoutButton);
+        return new LoginPage(driver); // возвращаем страницу логина
     }
 
     private boolean isVisible(By locator) {

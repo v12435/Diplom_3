@@ -85,29 +85,36 @@ public class LoginTest extends BaseTest {
 
     @Test
     @DisplayName("4. Вход через форму восстановления пароля (с email)")
-    @Description("Forgot password -> email -> Reset password -> 'Войти' -> логин")
+    @Description("Main -> Личный Кабинет -> 'Восстановить пароль' -> email -> Reset password -> 'Войти' -> логин")
     @Severity(SeverityLevel.NORMAL)
     void loginFromForgotPasswordWithEmail() {
-        new ForgotPasswordPage(driver)
+        new MainPage(driver)
                 .open()
+                .clickProfile()                // → LoginPage
+                .goToForgotPassword()          // → ForgotPasswordPage
                 .enterEmail(email)
-                .submit()
-                .goToLogin()
-                .login(email, password);
+                .submit()                      // → ResetPasswordPage
+                .goToLogin()                   // → LoginPage
+                .login(email, password);       // → Main/Profile
+
         checkLoginSuccess();
     }
 
     @Test
     @DisplayName("5. Вход через ссылку 'Войти' на forgot-password")
-    @Description("Forgot password -> 'Вспомнили пароль? Войти' -> логин")
+    @Description("Main -> Личный Кабинет -> 'Восстановить пароль' -> 'Вспомнили пароль? Войти' -> логин")
     @Severity(SeverityLevel.NORMAL)
     void loginFromForgotPasswordDirectLink() {
-        new ForgotPasswordPage(driver)
+        new MainPage(driver)
                 .open()
-                .goToLoginDirectly()
+                .clickProfile()           // → LoginPage
+                .goToForgotPassword()     // → ForgotPasswordPage
+                .goToLoginDirectly()              // → LoginPage
                 .login(email, password);
+
         checkLoginSuccess();
     }
+
 
     @Step("Проверяем, что пользователь успешно вошёл и видит 'Личный Кабинет'")
     private void checkLoginSuccess() {
