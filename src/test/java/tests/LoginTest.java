@@ -3,43 +3,45 @@ package tests;
 import api.clients.UserClient;
 import api.models.Credentials;
 import api.models.User;
-import io.qameta.allure.Description;
-import io.qameta.allure.Step;
-import io.qameta.allure.Severity;
-import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.*;
 import org.junit.jupiter.api.*;
 import pageobject.*;
+import utils.TestData;
+import io.restassured.response.Response;
 
-import java.util.UUID;
-
-import static org.hamcrest.Matchers.anyOf;
-import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestMethodOrder(MethodOrderer.DisplayName.class)
+@Epic("Stellar Burgers")
+@Feature("Авторизация")
 public class LoginTest extends BaseTest {
 
     private final UserClient userClient = new UserClient();
     private String email;
     private String password;
-    private String tokenForCleanup;
+    private String name;
+    private String token;
 
     @BeforeEach
-    void createUser() {
-        email = "auto+" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
-        password = "qwerty1";
+    void setUpUser() {
+        email = TestData.randomEmail();
+        password = TestData.randomPassword();
+        name = TestData.randomName();
+        token = null;
 
-        var response = userClient.register(new User(email, password, "Auto"));
+        // создаём пользователя через API
+        Response response = userClient.register(new User(email, password, name));
         if (response.statusCode() == 200) {
-            tokenForCleanup = response.path("accessToken");
+            token = response.jsonPath().getString("accessToken");
         } else if (response.statusCode() == 409) { // вдруг коллизия
-            tokenForCleanup = userClient.login(new Credentials(email, password)).path("accessToken");
+            token = userClient.login(new Credentials(email, password)).jsonPath().getString("accessToken");
         }
     }
 
     @AfterEach
-    void cleanup() {
-        if (tokenForCleanup != null) {
-            userClient.deleteUser(tokenForCleanup).then().statusCode(anyOf(is(200), is(202)));
+    void cleanUp() {
+        if (token != null && !token.isEmpty()) {
+            userClient.deleteUser(token);
         }
     }
 
@@ -48,8 +50,10 @@ public class LoginTest extends BaseTest {
     @Description("Main -> Войти в аккаунт -> логин")
     @Severity(SeverityLevel.CRITICAL)
     void loginFromMainButton() {
-        new MainPage(driver).open().clickLoginAccount();
-        new LoginPage(driver).login(email, password);
+        new MainPage(driver)
+                .open()
+                .clickLoginAccount()
+                .login(email, password);
         checkLoginSuccess();
     }
 
@@ -58,8 +62,10 @@ public class LoginTest extends BaseTest {
     @Description("Main -> Личный Кабинет -> логин")
     @Severity(SeverityLevel.CRITICAL)
     void loginFromProfileButton() {
-        new MainPage(driver).open().clickProfile();
-        new LoginPage(driver).login(email, password);
+        new MainPage(driver)
+                .open()
+                .clickProfile()
+                .login(email, password);
         checkLoginSuccess();
     }
 
@@ -68,27 +74,44 @@ public class LoginTest extends BaseTest {
     @Description("Login -> Регистрация -> 'Войти' -> логин")
     @Severity(SeverityLevel.NORMAL)
     void loginFromRegisterFormLink() {
-        new MainPage(driver).open().clickProfile();
-        new LoginPage(driver).goToRegisterFromLogin();
-        new RegisterPage(driver).goToLoginFromRegister();
-        new LoginPage(driver).login(email, password);
+        new MainPage(driver)
+                .open()
+                .clickProfile()
+                .goToRegisterFromLogin()
+                .goToLoginFromRegister()
+                .login(email, password);
         checkLoginSuccess();
     }
 
     @Test
-    @DisplayName("4. Вход через кнопку в форме восстановления пароля")
-    @Description("Forgot password -> 'Войти' -> логин")
+    @DisplayName("4. Вход через форму восстановления пароля (с email)")
+    @Description("Forgot password -> email -> Reset password -> 'Войти' -> логин")
     @Severity(SeverityLevel.NORMAL)
-    void loginFromForgotPasswordFormLink() {
-        driver.get("https://stellarburgers.nomoreparties.site/forgot-password");
-        new ForgotPasswordPage(driver).goToLogin();
-        new LoginPage(driver).login(email, password);
+    void loginFromForgotPasswordWithEmail() {
+        new ForgotPasswordPage(driver)
+                .open()
+                .enterEmail(email)
+                .submit()
+                .goToLogin()
+                .login(email, password);
+        checkLoginSuccess();
+    }
+
+    @Test
+    @DisplayName("5. Вход через ссылку 'Войти' на forgot-password")
+    @Description("Forgot password -> 'Вспомнили пароль? Войти' -> логин")
+    @Severity(SeverityLevel.NORMAL)
+    void loginFromForgotPasswordDirectLink() {
+        new ForgotPasswordPage(driver)
+                .open()
+                .goToLoginDirectly()
+                .login(email, password);
         checkLoginSuccess();
     }
 
     @Step("Проверяем, что пользователь успешно вошёл и видит 'Личный Кабинет'")
-    void checkLoginSuccess() {
-        Assertions.assertTrue(new ProfilePage(driver).isOpened(),
+    private void checkLoginSuccess() {
+        assertTrue(new ProfilePage(driver).isOpened(),
                 "Ожидалось, что личный кабинет откроется после логина");
     }
 }

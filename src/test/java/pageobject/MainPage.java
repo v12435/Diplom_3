@@ -6,7 +6,7 @@ import org.openqa.selenium.WebDriver;
 
 public class MainPage extends BasePage {
 
-    private final String BASE_URL = "https://stellarburgers.nomoreparties.site/";
+    private static final String BASE_URL = "https://stellarburgers.nomoreparties.site/";
     private final By loginButton = By.xpath("//button[text()='Войти в аккаунт']");
     private final By profileButton = By.xpath("//p[text()='Личный Кабинет']");
     private final By constructorButton = By.xpath("//p[text()='Конструктор']");
@@ -23,23 +23,27 @@ public class MainPage extends BasePage {
     }
 
     @Step("Переход на страницу логина через 'Войти в аккаунт'")
-    public void clickLoginAccount() {
+    public LoginPage clickLoginAccount() {
         click(loginButton);
+        return new LoginPage(driver);
     }
 
     @Step("Переход в личный кабинет")
-    public void clickProfile() {
+    public LoginPage clickProfile() {
         click(profileButton);
+        return new LoginPage(driver);
     }
 
     @Step("Переход в конструктор")
-    public void clickConstructor() {
+    public ConstructorPage clickConstructor() {
         click(constructorButton);
+        return new ConstructorPage(driver);
     }
 
     @Step("Переход в конструктор через логотип")
-    public void clickLogo() {
+    public ConstructorPage clickLogo() {
         click(logo);
+        return new ConstructorPage(driver);
     }
 
     @Step("Проверяем наличие текста на странице: {text}")

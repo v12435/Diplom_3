@@ -1,13 +1,14 @@
 package tests;
 
+import api.clients.UserClient;
+import api.models.Credentials;
 import io.qameta.allure.*;
 import io.qameta.allure.junit5.AllureJunit5;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import pageobject.MainPage;
-import pageobject.RegisterPage;
-
-import java.util.UUID;
+import utils.TestData;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,12 +20,21 @@ public class RegistrationTest extends BaseTest {
     private String email;
     private String password;
     private String name;
+    private String token;
 
     @BeforeEach
     void setUpUser() {
-        email = "auto+" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
-        password = "qwerty1";
-        name = "Автотест";
+        email = TestData.randomEmail();
+        password = TestData.randomPassword();
+        name = TestData.randomName();
+        token = null;
+    }
+
+    @AfterEach
+    void cleanUp() {
+        if (token != null && !token.isEmpty()) {
+            new UserClient().deleteUser(token);
+        }
     }
 
     @Test
@@ -32,8 +42,16 @@ public class RegistrationTest extends BaseTest {
     @Description("Проверяем, что новый пользователь может зарегистрироваться через форму регистрации")
     @Severity(SeverityLevel.CRITICAL)
     void successfulRegistration() {
-        new MainPage(driver).open().clickLoginAccount();
-        new RegisterPage(driver).register(name, email, password);
+        new MainPage(driver)
+                .open()
+                .clickLoginAccount()
+                .goToRegisterFromLogin()
+                .fillForm(name, email, password)
+                .submitExpectSuccess();
+
+        // логинимся через API, чтобы взять токен и удалить юзера
+        Response loginResponse = new UserClient().login(new Credentials(email, password));
+        token = loginResponse.jsonPath().getString("accessToken");
 
         assertTrue(new MainPage(driver).hasText("Личный Кабинет"),
                 "Ожидали, что регистрация пройдёт успешно");
@@ -44,10 +62,14 @@ public class RegistrationTest extends BaseTest {
     @Description("Минимальный пароль — 6 символов. Проверяем валидацию")
     @Severity(SeverityLevel.NORMAL)
     void registrationWithShortPassword() {
-        new MainPage(driver).open().clickLoginAccount();
-        new RegisterPage(driver).register(name, email, "123");
+        boolean hasError = new MainPage(driver)
+                .open()
+                .clickLoginAccount()
+                .goToRegisterFromLogin()
+                .fillForm(name, email, TestData.shortPassword())
+                .submitExpectError()
+                .hasShortPasswordError();
 
-        assertTrue(driver.getPageSource().contains("Некорректный пароль"),
-                "Не показалась ошибка про некорректный пароль");
+        assertTrue(hasError, "Не показалась ошибка про некорректный пароль");
     }
 }

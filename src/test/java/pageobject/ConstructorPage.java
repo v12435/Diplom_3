@@ -18,24 +18,28 @@ public class ConstructorPage extends BasePage {
     }
 
     @Step("Клик по вкладке 'Булки'")
-    public void clickBuns() {
+    public ConstructorPage clickBuns() {
         click(bunsTab);
+        return this;
     }
 
     @Step("Клик по вкладке 'Соусы'")
-    public void clickSauces() {
+    public ConstructorPage clickSauces() {
         click(saucesTab);
+        return this;
     }
 
     @Step("Клик по вкладке 'Начинки'")
-    public void clickFillings() {
+    public ConstructorPage clickFillings() {
         click(fillingsTab);
+        return this;
     }
 
     @Step("Проверяем, что активная вкладка: {expected}")
-    public void checkHeader(String expected) {
+    public ConstructorPage checkHeader(String expected) {
         String text = waitVisible(activeTab).getText();
         assertTrue(text.contains(expected),
                 "Ожидали '" + expected + "', но получили '" + text + "'");
+        return this;
     }
 }

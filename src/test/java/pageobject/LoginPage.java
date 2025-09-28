@@ -6,30 +6,39 @@ import org.openqa.selenium.WebDriver;
 
 public class LoginPage extends BasePage {
 
-    // реальные локаторы на форме логина
+    // локаторы на форме логина
     private final By emailField = By.xpath("//label[text()='Email']/following-sibling::input");
     private final By passwordField = By.xpath("//label[text()='Пароль']/following-sibling::input");
     private final By loginButton = By.xpath("//button[text()='Войти']");
     private final By registerLink = By.xpath("//a[text()='Зарегистрироваться']");
+    private final By resetPasswordLink = By.xpath("//a[text()='Восстановить пароль']");
 
     public LoginPage(WebDriver driver) {
         super(driver);
     }
 
     @Step("Авторизация: email={email}, пароль={password}")
-    public void login(String email, String password) {
+    public MainPage login(String email, String password) {
         type(emailField, email);
         type(passwordField, password);
         click(loginButton);
+        return new MainPage(driver); // после логина попадаем на главную
     }
 
     @Step("Переход на форму регистрации")
-    public void goToRegisterFromLogin() {
+    public RegisterPage goToRegisterFromLogin() {
         click(registerLink);
+        return new RegisterPage(driver);
+    }
+
+    @Step("Переход на форму восстановления пароля")
+    public ResetPasswordPage goToResetPassword() {
+        click(resetPasswordLink);
+        return new ResetPasswordPage(driver);
     }
 
     @Step("Проверяем, что форма логина открыта")
     public void checkLoginPageVisible() {
-        waitVisible(emailField); // ждём поле Email
+        waitVisible(emailField);
     }
 }
